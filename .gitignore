@@ -1,3 +1,7 @@
+#============================================================================
+# Best Practice .gitignore
+# https://github.com/github/gitignore
+#============================================================================
 
 # Miscellaneous
 *.class
@@ -10,23 +14,14 @@
 .DS_Store
 Thumbs.db
 desktop.ini
-.atom/
-.build/
-.buildlog/
-.history/
-.svn/
-.swiftpm/
-migrate_working_dir/
 
-# IntelliJ / Android Studio
+# IDE / Editor specific
+/.idea/
 *.iml
 *.ipr
 *.iws
-.idea/
-
-# VS Code
-# Keep workspace settings and launch configurations versioned.
-# .vscode/
+.vscode/
+*.code-workspace
 
 # Flutter / Dart
 .dart_tool/
@@ -41,6 +36,9 @@ coverage/
 
 # Flutter generated files
 **/generated_plugin_registrant.dart
+
+# Flutter exclusions - keep these versioned
+# .vscode/ is kept versionable unless you want to ignore it
 
 # Android
 /android/app/debug/
@@ -79,11 +77,11 @@ app.*.map.json
 # Widget Preview
 .widget_preview/
 
-# Environment / Secrets
+# Environment / Secretes
 .env
 .env.*
 !.env.example
 !.env.sample
 
-# Local IDE / tooling
-*.code-workspace
+# Local configuration (should NOT be committed)
+.local.properties
