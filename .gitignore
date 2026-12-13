@@ -1,87 +1,42 @@
-#============================================================================
-# Best Practice .gitignore
+# Android .gitignore
 # https://github.com/github/gitignore
-#============================================================================
+
+# Build outputs
+/build/
+
+# Gradle
+/.gradle/
+/**/build/
+
+# Local configuration
+/local.properties
+/key.properties
+
+# Sensitive files
+/captures/
+
+# Debug / Release APKs and AABs
+/app/debug/**
+/app/profile/**
+/app/release/**
 
 # Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-*.swo
-*.tmp
-*.bak
-.DS_Store
-Thumbs.db
-desktop.ini
+*.apk
+*.aab
 
-# IDE / Editor specific
+# Keystore files (keep if you want to version signing configs)
+# !keystore.jks
+
+# Generated assets
+/gen/
+
+# ProGuard / R8 mapping
+/*.map.txt
+
+# Idea / VS Code
 /.idea/
 *.iml
-*.ipr
-*.iws
-.vscode/
-*.code-workspace
 
-# Flutter / Dart
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-build/
-coverage/
-**/doc/api/
-**/ios/Flutter/.last_build_id
-
-# Flutter generated files
-**/generated_plugin_registrant.dart
-
-# Flutter exclusions - keep these versioned
-# .vscode/ is kept versionable unless you want to ignore it
-
-# Android
-/android/app/debug/
-/android/app/profile/
-/android/app/release/
-/android/.gradle/
-/android/local.properties
-/android/key.properties
-/android/captures/
-
-# iOS
-/ios/Flutter/Generated.xcconfig
-/ios/Flutter/flutter_export_environment.sh
-/ios/ServiceDefinitions.json
-/ios/Runner/GeneratedPluginRegistrant.*
-
-# macOS
-/macos/Flutter/GeneratedPluginRegistrant.swift
-
-# Linux
-/linux/flutter/ephemeral/
-
-# Windows
-/windows/flutter/ephemeral/
-
-# Web
-/web/flutter_service_worker.js
-/web/build/
-
-# Symbolication
-app.*.symbols
-
-# Obfuscation
-app.*.map.json
-
-# Widget Preview
-.widget_preview/
-
-# Environment / Secretes
-.env
-.env.*
-!.env.example
-!.env.sample
-
-# Local configuration (should NOT be committed)
-.local.properties
+# OS specific
+.DS_Store
+Thumbs.db
