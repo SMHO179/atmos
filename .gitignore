@@ -24,9 +24,6 @@
 *.apk
 *.aab
 
-# Keystore files (keep if you want to version signing configs)
-# !keystore.jks
-
 # Generated assets
 /gen/
 
