@@ -39,5 +39,3 @@ flutter run
 ```
 
 ---
-
-Made for Mashhad, Iran.
