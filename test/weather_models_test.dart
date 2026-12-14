@@ -24,6 +24,8 @@ Map<String, dynamic> _payload() {
       'relative_humidity_2m': 51,
       'wind_speed_10m': 3.5,
       'uv_index': 0.0,
+      'visibility': 48260.0,
+      'pressure_msl': 1017.4,
       'weather_code': 0,
       'is_day': 0,
     },
@@ -63,6 +65,8 @@ void main() {
       expect(data.current.humidity, 51);
       expect(data.current.windSpeed, 3.5);
       expect(data.current.uvIndex, 0);
+      expect(data.current.visibility, 48260);
+      expect(data.current.pressure, 1017.4);
       expect(data.current.weatherCode, 0);
       expect(data.current.isDay, false);
       expect(data.currentTime, DateTime.utc(2026, 12, 13, 17, 30));

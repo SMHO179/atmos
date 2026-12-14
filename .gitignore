@@ -1,6 +1,14 @@
 # Android .gitignore
 # https://github.com/github/gitignore
 
+# Flutter generated files
+/.dart_tool/
+/.flutter-plugins
+/.flutter-plugins-dependencies
+/.packages
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+
 # Build outputs
 /build/
 

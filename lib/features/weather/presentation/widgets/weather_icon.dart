@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/weather_condition.dart';
 
-/// آیکون ساده و یکدست برای هر وضعیت هوا.
 IconData weatherIcon(WeatherVisual visual, {bool isDay = true}) {
   return switch (visual) {
     WeatherVisual.clear =>

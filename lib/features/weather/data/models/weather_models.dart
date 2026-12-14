@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import '../../../../core/constants/app_constants.dart';
 
-/// دادههای لحظهای هوا. مقادیر نامعتبر به جای پرتاب خطا, null میمانند.
 class CurrentWeather {
   const CurrentWeather({
     required this.temperature,
@@ -11,6 +10,8 @@ class CurrentWeather {
     this.humidity,
     this.windSpeed,
     this.uvIndex,
+    this.visibility,
+    this.pressure,
     this.weatherCode,
     this.isDay = true,
   });
@@ -21,6 +22,8 @@ class CurrentWeather {
   final int? humidity;
   final double? windSpeed;
   final double? uvIndex;
+  final double? visibility;
+  final double? pressure;
   final int? weatherCode;
   final bool isDay;
 }
@@ -57,7 +60,6 @@ class DailyWeather {
   final double? uvIndexMax;
 }
 
-/// مدل کامل پاسخ Open-Meteo.
 class WeatherData {
   const WeatherData({
     required this.current,
@@ -89,13 +91,11 @@ class WeatherData {
         temperature: temperature,
         time: _parseTime(currentMap['time']),
         feelsLike: _double(currentMap, 'apparent_temperature'),
-        humidity: _clampInt(
-          _int(currentMap, 'relative_humidity_2m'),
-          0,
-          100,
-        ),
+        humidity: _clampInt(_int(currentMap, 'relative_humidity_2m'), 0, 100),
         windSpeed: _clampDouble(_double(currentMap, 'wind_speed_10m'), 0, 500),
         uvIndex: _clampDouble(_double(currentMap, 'uv_index'), 0, 20),
+        visibility: _clampDouble(_double(currentMap, 'visibility'), 0, 200000),
+        pressure: _clampDouble(_double(currentMap, 'pressure_msl'), 800, 1100),
         weatherCode: _int(currentMap, 'weather_code'),
         isDay: _int(currentMap, 'is_day') == 1,
       ),
@@ -107,15 +107,20 @@ class WeatherData {
     );
   }
 
-  /// ۲۴ ساعت آینده را از ساعت جاری در زمان تهران آغاز میکند.
   List<HourlyWeather> upcomingHours([
     int limit = AppConstants.hourlyForecastCount,
   ]) {
     if (hourly.isEmpty) return const <HourlyWeather>[];
 
-    final anchor = currentTime ??
+    final anchor =
+        currentTime ??
         DateTime.now().toUtc().add(Duration(seconds: utcOffsetSeconds));
-    final start = DateTime.utc(anchor.year, anchor.month, anchor.day, anchor.hour);
+    final start = DateTime.utc(
+      anchor.year,
+      anchor.month,
+      anchor.day,
+      anchor.hour,
+    );
     final index = hourly.indexWhere((hour) => !hour.time.isBefore(start));
     if (index < 0) return const <HourlyWeather>[];
     return hourly.skip(index).take(limit).toList();
@@ -199,8 +204,7 @@ class WeatherData {
     return null;
   }
 
-  static int? _int(Map<String, dynamic> map, String key) =>
-      _asInt(map[key]);
+  static int? _int(Map<String, dynamic> map, String key) => _asInt(map[key]);
 
   static int? _asInt(Object? value) {
     if (value is int) return value;
@@ -209,13 +213,9 @@ class WeatherData {
     return null;
   }
 
-  /// Open-Meteo times are Tehran wall-clock without an offset.
-  /// Appending Z keeps every parsed time in one comparable "wall clock" domain.
   static DateTime? _parseTime(Object? value) {
     if (value is! String || value.isEmpty) return null;
-    final normalized = value.length == 10
-        ? '${value}T00:00:00Z'
-        : '${value}Z';
+    final normalized = value.length == 10 ? '${value}T00:00:00Z' : '${value}Z';
     return DateTime.tryParse(normalized);
   }
 

@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:atmos/core/providers/preferences_provider.dart';
+import 'package:atmos/features/cities/data/models/city.dart';
 import 'package:atmos/features/weather/data/models/weather_models.dart';
 import 'package:atmos/features/weather/data/repositories/weather_repository.dart';
 import 'package:atmos/features/weather/providers/weather_provider.dart';
@@ -16,6 +19,10 @@ class _FakeWeatherNotifier extends WeatherNotifier {
 
 void main() {
   testWidgets('the main weather screen renders all sections', (tester) async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+
     final data = WeatherData.fromApiJson(<String, dynamic>{
       'utc_offset_seconds': 12600,
       'current': <String, dynamic>{
@@ -43,6 +50,7 @@ void main() {
       },
     });
     final snapshot = WeatherSnapshot(
+      city: City.mashhad,
       data: data,
       fetchedAt: DateTime.utc(2026, 12, 13, 17, 35),
       isCached: false,
@@ -51,6 +59,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           weatherProvider.overrideWith(() => _FakeWeatherNotifier(snapshot)),
         ],
         child: const AtmosApp(),

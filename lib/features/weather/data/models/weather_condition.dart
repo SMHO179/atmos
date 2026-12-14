@@ -1,4 +1,3 @@
-/// دستهبندی بصری وضعیت هوا؛ برای انتخاب آیکون در لایهٔ نمایش.
 enum WeatherVisual {
   clear,
   partlyCloudy,
@@ -12,7 +11,6 @@ enum WeatherVisual {
   unknown,
 }
 
-/// ترجمهٔ کدهای WMO Open-Meteo به متن فارسی.
 class WeatherCondition {
   const WeatherCondition(this.label, this.visual);
 

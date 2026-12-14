@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/ui/glass_card.dart';
+import '../../../../core/ui/staggered_entrance.dart';
 import '../../../../core/utils/persian_formatters.dart';
 import '../../data/repositories/weather_repository.dart';
 import '../../data/services/weather_api_service.dart';
@@ -29,38 +30,37 @@ class _WeatherPageState extends ConsumerState<WeatherPage> {
     final async = ref.watch(weatherProvider);
     final availableHeight = MediaQuery.sizeOf(context).height;
 
-    return Scaffold(
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.primary,
-          backgroundColor: AppColors.surface,
-          onRefresh: _refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-            children: <Widget>[
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: async.when(
-                  loading: () => SizedBox(
-                    height: availableHeight * 0.6,
-                    child: const _LoadingView(),
-                  ),
-                  error: (error, _) => SizedBox(
-                    height: availableHeight * 0.6,
-                    child: _ErrorView(
-                      message: error is WeatherFailure
-                          ? error.message
-                          : 'دریافت اطلاعات هوا ممکن نشد.',
-                      onRetry: _retry,
-                    ),
-                  ),
-                  data: (snapshot) =>
-                      _WeatherContent(snapshot: snapshot, onRefresh: _refresh),
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: AppColors.primary,
+        backgroundColor: AppColors.surface,
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+          children: <Widget>[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: async.when(
+                loading: () => SizedBox(
+                  height: availableHeight * 0.6,
+                  child: const _LoadingSkeleton(),
                 ),
+                error: (error, _) => SizedBox(
+                  height: availableHeight * 0.6,
+                  child: _ErrorView(
+                    message: error is WeatherFailure
+                        ? error.message
+                        : 'دریافت اطلاعات هوا ممکن نشد.',
+                    onRetry: _retry,
+                  ),
+                ),
+                data: (snapshot) =>
+                    _WeatherContent(snapshot: snapshot, onRefresh: _refresh),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -78,14 +78,15 @@ class _WeatherContent extends StatelessWidget {
     final theme = Theme.of(context);
     final data = snapshot.data;
     final nowTehran = DateTime.now().toUtc().add(
-          Duration(seconds: data.utcOffsetSeconds),
-        );
+      Duration(seconds: data.utcOffsetSeconds),
+    );
     final dateText = JalaliDate.fromGregorian(nowTehran).format();
     final update = _updateParts(snapshot);
     final today = data.daily.isEmpty ? null : data.daily.first;
     final hours = data.upcomingHours();
 
-    final banner = snapshot.refreshError ??
+    final banner =
+        snapshot.refreshError ??
         'اتصال به اینترنت برقرار نیست؛ آخرین دادههای ذخیرهشده نمایش داده میشود.';
 
     return Column(
@@ -97,9 +98,23 @@ class _WeatherContent extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(
-                    AppConstants.cityName,
-                    style: theme.textTheme.headlineSmall,
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 320),
+                    transitionBuilder: (child, animation) => FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.12, 0),
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    ),
+                    child: Text(
+                      snapshot.city.name,
+                      key: ValueKey<int>(snapshot.city.id),
+                      style: theme.textTheme.headlineSmall,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(dateText, style: theme.textTheme.bodyMedium),
@@ -119,13 +134,10 @@ class _WeatherContent extends StatelessWidget {
         ),
         if (snapshot.isCached || snapshot.refreshError != null) ...<Widget>[
           const SizedBox(height: 16),
-          Container(
+          GlassCard(
+            radius: 18,
+            opacity: 0.86,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.outline, width: 0.7),
-            ),
             child: Row(
               children: <Widget>[
                 const Icon(
@@ -142,19 +154,31 @@ class _WeatherContent extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 20),
-        CurrentWeatherCard(current: data.current, today: today),
+        StaggeredEntrance(
+          index: 0,
+          child: CurrentWeatherCard(current: data.current, today: today),
+        ),
         const SizedBox(height: 12),
-        WeatherDetailsGrid(current: data.current, today: today),
+        StaggeredEntrance(
+          index: 1,
+          child: WeatherDetailsGrid(current: data.current, today: today),
+        ),
         const SizedBox(height: 24),
-        HourlyForecastSection(hours: hours),
+        StaggeredEntrance(index: 2, child: HourlyForecastSection(hours: hours)),
         if (hours.isNotEmpty) const SizedBox(height: 24),
-        DailyForecastSection(days: data.daily),
+        StaggeredEntrance(
+          index: 3,
+          child: DailyForecastSection(days: data.daily),
+        ),
         if (data.daily.isNotEmpty) const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            const Icon(Icons.schedule_rounded,
-                size: 14, color: AppColors.secondaryText),
+            const Icon(
+              Icons.schedule_rounded,
+              size: 14,
+              color: AppColors.secondaryText,
+            ),
             const SizedBox(width: 6),
             Text('آخرین بهروزرسانی: ', style: theme.textTheme.labelMedium),
             if (update.$1.isNotEmpty)
@@ -172,12 +196,13 @@ class _WeatherContent extends StatelessWidget {
 
   static (String, String) _updateParts(WeatherSnapshot snapshot) {
     final local = snapshot.fetchedAt.toUtc().add(
-          Duration(seconds: snapshot.data.utcOffsetSeconds),
-        );
+      Duration(seconds: snapshot.data.utcOffsetSeconds),
+    );
     final now = DateTime.now().toUtc().add(
-          Duration(seconds: snapshot.data.utcOffsetSeconds),
-        );
-    final sameDay = local.year == now.year &&
+      Duration(seconds: snapshot.data.utcOffsetSeconds),
+    );
+    final sameDay =
+        local.year == now.year &&
         local.month == now.month &&
         local.day == now.day;
     final prefix = sameDay
@@ -187,8 +212,8 @@ class _WeatherContent extends StatelessWidget {
   }
 }
 
-class _LoadingView extends StatelessWidget {
-  const _LoadingView();
+class _LoadingSkeleton extends StatelessWidget {
+  const _LoadingSkeleton();
 
   @override
   Widget build(BuildContext context) {
@@ -196,12 +221,28 @@ class _LoadingView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const CircularProgressIndicator(strokeWidth: 3),
-          const SizedBox(height: 18),
-          Text(
-            'در حال دریافت اطلاعات هوا…',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          for (var i = 0; i < 3; i++) ...<Widget>[
+            GlassCard(
+              opacity: 0.7,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+              child: SizedBox(
+                width: double.infinity,
+                height: i == 0 ? 90 : 52,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    width: i == 0 ? 150 : 110,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: AppColors.elevatedSurface,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (i < 2) const SizedBox(height: 12),
+          ],
         ],
       ),
     );
@@ -221,10 +262,16 @@ class _ErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          const Icon(Icons.cloud_off_rounded,
-              size: 48, color: AppColors.secondaryText),
+          const Icon(
+            Icons.cloud_off_rounded,
+            size: 48,
+            color: AppColors.secondaryText,
+          ),
           const SizedBox(height: 16),
-          Text('دریافت اطلاعات هوا ممکن نشد', style: theme.textTheme.titleLarge),
+          Text(
+            'دریافت اطلاعات هوا ممکن نشد',
+            style: theme.textTheme.titleLarge,
+          ),
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -237,7 +284,10 @@ class _ErrorView extends StatelessWidget {
           const SizedBox(height: 22),
           SizedBox(
             width: 180,
-            child: FilledButton(onPressed: onRetry, child: const Text('تلاش دوباره')),
+            child: FilledButton(
+              onPressed: onRetry,
+              child: const Text('تلاش دوباره'),
+            ),
           ),
         ],
       ),

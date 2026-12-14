@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/ui/glass_card.dart';
 import '../../../../core/utils/persian_formatters.dart';
 import '../../data/models/weather_condition.dart';
 import '../../data/models/weather_models.dart';
@@ -21,7 +22,9 @@ class HourlyForecastSection extends StatelessWidget {
       children: <Widget>[
         const SectionTitle('پیشبینی ساعتی'),
         const SizedBox(height: 12),
-        Card(
+        GlassCard(
+          radius: 22,
+          opacity: 0.76,
           child: SizedBox(
             height: 132,
             child: ListView.builder(

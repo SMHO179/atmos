@@ -17,10 +17,11 @@ void main() {
       expect(PersianDigits.wind(3.5), '۳٫۵ km/h');
       expect(PersianDigits.uv(2.7), '۲٫۷');
       expect(PersianDigits.uv(null), '—');
-      expect(
-        PersianDigits.clock(DateTime(2026, 12, 13, 17, 5)),
-        '۱۷:۰۵',
-      );
+      expect(PersianDigits.distance(48260), '۴۸٫۳ km');
+      expect(PersianDigits.distance(850), '۸۵۰ m');
+      expect(PersianDigits.pressure(1017.4), '۱۰۱۷ hPa');
+      expect(PersianDigits.distance(null), '—');
+      expect(PersianDigits.clock(DateTime(2026, 12, 13, 17, 5)), '۱۷:۰۵');
     });
   });
 

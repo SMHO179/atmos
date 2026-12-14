@@ -6,6 +6,30 @@ abstract final class AppFonts {
   static const String family = 'Arad';
 }
 
+class AtmosPageTransitionsBuilder extends PageTransitionsBuilder {
+  const AtmosPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.04),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    );
+  }
+}
+
 abstract final class AppTheme {
   static final ThemeData dark = ThemeData(
     useMaterial3: true,
@@ -14,6 +38,12 @@ abstract final class AppTheme {
 
     scaffoldBackgroundColor: AppColors.background,
     canvasColor: AppColors.background,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: AtmosPageTransitionsBuilder(),
+        TargetPlatform.iOS: AtmosPageTransitionsBuilder(),
+      },
+    ),
 
     colorScheme: const ColorScheme.dark(
       primary: AppColors.primary,

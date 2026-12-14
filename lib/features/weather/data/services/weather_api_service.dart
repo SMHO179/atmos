@@ -2,7 +2,6 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/constants/app_constants.dart';
 
-/// خطای قابل نمایش به کاربر، بدون جزئیات فنی Dio.
 class WeatherFailure implements Exception {
   const WeatherFailure(this.message);
 
@@ -12,29 +11,33 @@ class WeatherFailure implements Exception {
   String toString() => 'WeatherFailure: $message';
 }
 
-/// تنها مسئول ارتباط با Open-Meteo است.
 class WeatherApiService {
   WeatherApiService({Dio? dio})
-      : _dio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: AppConstants.apiBaseUrl,
-                connectTimeout: const Duration(seconds: 10),
-                sendTimeout: const Duration(seconds: 10),
-                receiveTimeout: const Duration(seconds: 12),
-                responseType: ResponseType.json,
-              ),
-            );
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: AppConstants.apiBaseUrl,
+              connectTimeout: const Duration(seconds: 10),
+              sendTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 12),
+              responseType: ResponseType.json,
+            ),
+          );
 
   final Dio _dio;
 
-  Future<Map<String, dynamic>> fetchForecast() async {
+  Future<Map<String, dynamic>> fetchForecast({
+    required double latitude,
+    required double longitude,
+    required String timezone,
+  }) async {
     try {
       final response = await _dio.get<dynamic>(
         'forecast',
         queryParameters: <String, dynamic>{
-          'latitude': AppConstants.latitude,
-          'longitude': AppConstants.longitude,
+          'latitude': latitude,
+          'longitude': longitude,
           'current': const <String>[
             'temperature_2m',
             'relative_humidity_2m',
@@ -43,6 +46,8 @@ class WeatherApiService {
             'weather_code',
             'wind_speed_10m',
             'uv_index',
+            'visibility',
+            'pressure_msl',
           ].join(','),
           'hourly': const <String>[
             'temperature_2m',
@@ -56,7 +61,7 @@ class WeatherApiService {
             'precipitation_probability_max',
             'uv_index_max',
           ].join(','),
-          'timezone': AppConstants.timezone,
+          'timezone': timezone,
           'forecast_days': AppConstants.forecastDays,
         },
       );

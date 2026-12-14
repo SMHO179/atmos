@@ -10,7 +10,10 @@ abstract final class AppConstants {
   static const int forecastDays = 7;
   static const int hourlyForecastCount = 24;
 
-  static const String weatherCacheKey = 'atmos_weather_cache_v1';
+  static const String legacyWeatherCacheKey = 'atmos_weather_cache_v1';
+
+  static String weatherCacheKeyFor(int cityId) =>
+      'atmos_weather_cache_v1_$cityId';
 
   static const Duration cacheMaxAge = Duration(minutes: 10);
 }

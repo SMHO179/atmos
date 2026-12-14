@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../cities/data/models/city.dart';
 import '../models/weather_models.dart';
 import '../services/weather_api_service.dart';
 
-/// وضعیت نمایشدادنی هوا بههمراه زمان بهروزرسانی و منبع داده.
 class WeatherSnapshot {
   const WeatherSnapshot({
+    required this.city,
     required this.data,
     required this.fetchedAt,
     required this.isCached,
@@ -16,6 +17,7 @@ class WeatherSnapshot {
     this.refreshError,
   });
 
+  final City city;
   final WeatherData data;
   final DateTime fetchedAt;
   final bool isCached;
@@ -31,56 +33,71 @@ class WeatherSnapshot {
     bool clearRefreshError = false,
   }) {
     return WeatherSnapshot(
+      city: city,
       data: data ?? this.data,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       isCached: isCached ?? this.isCached,
       isRefreshing: isRefreshing ?? this.isRefreshing,
-      refreshError:
-          clearRefreshError ? null : refreshError ?? this.refreshError,
+      refreshError: clearRefreshError
+          ? null
+          : refreshError ?? this.refreshError,
     );
   }
 }
 
-/// واسطهای میان سرویس آنلاین و حافظهٔ محلی.
 class WeatherRepository {
   WeatherRepository({required this.api, required this.prefs});
 
   final WeatherApiService api;
   final SharedPreferences prefs;
 
-  Future<WeatherSnapshot> fetchFresh() async {
-    final raw = await api.fetchForecast();
+  Future<WeatherSnapshot> fetchFresh({required City city}) async {
+    final raw = await api.fetchForecast(
+      latitude: city.latitude,
+      longitude: city.longitude,
+      timezone: city.timezone,
+    );
     final data = WeatherData.fromApiJson(raw);
     final fetchedAt = DateTime.now().toUtc();
 
-    // شکست در ذخیرهسازی نباید مانع نمایش هوا شود.
     try {
       await prefs.setString(
-        AppConstants.weatherCacheKey,
+        AppConstants.weatherCacheKeyFor(city.id),
         jsonEncode(<String, dynamic>{
           'fetched_at': fetchedAt.toIso8601String(),
+          'city': city.toJson(),
           'payload': raw,
         }),
       );
-    } catch (_) {
-      // حافظهٔ محلی اختیاری است.
-    }
+    } catch (_) {}
 
-    return WeatherSnapshot(data: data, fetchedAt: fetchedAt, isCached: false);
+    return WeatherSnapshot(
+      city: city,
+      data: data,
+      fetchedAt: fetchedAt,
+      isCached: false,
+    );
   }
 
-  Future<WeatherSnapshot?> readCache() async {
+  Future<WeatherSnapshot?> readCache({required City city}) async {
     try {
-      final text = prefs.getString(AppConstants.weatherCacheKey);
+      final text =
+          prefs.getString(AppConstants.weatherCacheKeyFor(city.id)) ??
+          (city == City.mashhad
+              ? prefs.getString(AppConstants.legacyWeatherCacheKey)
+              : null);
       if (text == null) return null;
       final decoded = jsonDecode(text);
       if (decoded is! Map) return null;
 
-      final fetchedAt = DateTime.tryParse(decoded['fetched_at'] as String? ?? '');
+      final fetchedAt = DateTime.tryParse(
+        decoded['fetched_at'] as String? ?? '',
+      );
       final payload = decoded['payload'];
       if (fetchedAt == null || payload == null) return null;
 
       return WeatherSnapshot(
+        city: city,
         data: WeatherData.fromApiJson(payload),
         fetchedAt: fetchedAt.toUtc(),
         isCached: true,
