@@ -6,7 +6,8 @@ import '../../features/cities/presentation/pages/cities_page.dart';
 import '../../features/cities/data/models/city.dart';
 import '../../features/weather/data/models/weather_condition.dart';
 import '../../features/weather/presentation/pages/weather_page.dart';
-import '../../features/weather/presentation/widgets/weather_background.dart';
+import '../../features/weather/presentation/widgets/weather_background.dart'
+    show AtmospherePhase, WeatherBackground;
 import '../../features/weather/providers/weather_provider.dart';
 import 'glass_bottom_navigation.dart';
 
@@ -27,6 +28,13 @@ class _AppShellState extends ConsumerState<AppShell> {
         ? WeatherVisual.clear
         : WeatherCondition.fromCode(snapshot.data.current.weatherCode).visual;
     final isDay = snapshot?.data.current.isDay ?? true;
+    final now = DateTime.now().toUtc().add(
+      Duration(seconds: snapshot?.data.utcOffsetSeconds ?? 12600),
+    );
+    final today = snapshot?.data.daily.isEmpty ?? true
+        ? null
+        : snapshot!.data.daily.first;
+    final phase = _phase(now, today?.sunrise, today?.sunset, isDay);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -35,7 +43,11 @@ class _AppShellState extends ConsumerState<AppShell> {
           Positioned.fill(
             child: TickerMode(
               enabled: _index == 0,
-              child: WeatherBackground(visual: visual, isDay: isDay),
+              child: WeatherBackground(
+                visual: visual,
+                isDay: isDay,
+                phase: phase,
+              ),
             ),
           ),
           Positioned.fill(
@@ -61,5 +73,23 @@ class _AppShellState extends ConsumerState<AppShell> {
         ],
       ),
     );
+  }
+
+  static AtmospherePhase _phase(
+    DateTime now,
+    DateTime? sunrise,
+    DateTime? sunset,
+    bool isDay,
+  ) {
+    if (sunrise == null || sunset == null) {
+      return isDay ? AtmospherePhase.day : AtmospherePhase.night;
+    }
+    if (now.difference(sunrise).inMinutes.abs() <= 45) {
+      return AtmospherePhase.sunrise;
+    }
+    if (now.difference(sunset).inMinutes.abs() <= 45) {
+      return AtmospherePhase.sunset;
+    }
+    return isDay ? AtmospherePhase.day : AtmospherePhase.night;
   }
 }

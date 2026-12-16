@@ -45,6 +45,8 @@ class HourlyWeather {
 class DailyWeather {
   const DailyWeather({
     required this.date,
+    this.sunrise,
+    this.sunset,
     this.weatherCode,
     this.maxTemperature,
     this.minTemperature,
@@ -53,6 +55,8 @@ class DailyWeather {
   });
 
   final DateTime date;
+  final DateTime? sunrise;
+  final DateTime? sunset;
   final int? weatherCode;
   final double? maxTemperature;
   final double? minTemperature;
@@ -156,6 +160,8 @@ class WeatherData {
 
   static List<DailyWeather> _parseDaily(Map<String, dynamic> map) {
     final dates = _asList(map['time']);
+    final sunrises = _asList(map['sunrise']);
+    final sunsets = _asList(map['sunset']);
     final codes = _asList(map['weather_code']);
     final maxima = _asList(map['temperature_2m_max']);
     final minima = _asList(map['temperature_2m_min']);
@@ -170,6 +176,8 @@ class WeatherData {
       result.add(
         DailyWeather(
           date: date,
+          sunrise: _parseTime(i < sunrises.length ? sunrises[i] : null),
+          sunset: _parseTime(i < sunsets.length ? sunsets[i] : null),
           weatherCode: _asInt(i < codes.length ? codes[i] : null),
           maxTemperature: _asFiniteDouble(i < maxima.length ? maxima[i] : null),
           minTemperature: _asFiniteDouble(i < minima.length ? minima[i] : null),

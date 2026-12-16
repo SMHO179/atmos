@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/ui/glass_card.dart';
+import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/persian_formatters.dart';
 import '../../data/models/weather_condition.dart';
 import '../../data/models/weather_models.dart';
@@ -17,6 +17,20 @@ class DailyForecastSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (days.isEmpty) return const SizedBox.shrink();
 
+    final temps = days
+        .expand(
+          (day) => <double>[
+            if (day.minTemperature != null) day.minTemperature!,
+            if (day.maxTemperature != null) day.maxTemperature!,
+          ],
+        )
+        .toList();
+    final globalMin = temps.isEmpty ? 0.0 : temps.reduce(_min);
+    final globalMax = temps.isEmpty ? 1.0 : temps.reduce(_max);
+    final span = (globalMax - globalMin).abs() < 1
+        ? 1.0
+        : globalMax - globalMin;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -27,86 +41,143 @@ class DailyForecastSection extends StatelessWidget {
             style: Theme.of(context).textTheme.labelMedium,
           ),
         ),
-        const SizedBox(height: 12),
-        GlassCard(
-          radius: 22,
-          opacity: 0.76,
-          child: Column(
-            children: <Widget>[
-              for (var i = 0; i < days.length; i++) ...<Widget>[
-                if (i > 0) const Divider(height: 1),
-                _DayRow(day: days[i], isToday: i == 0),
-              ],
+        const SizedBox(height: AppSpacing.md),
+        Column(
+          children: <Widget>[
+            for (var i = 0; i < days.length; i++) ...<Widget>[
+              Container(height: 0.7, color: AppColors.outline),
+              _DayRow(
+                day: days[i],
+                isToday: i == 0,
+                globalMin: globalMin,
+                span: span,
+              ),
             ],
-          ),
+            Container(height: 0.7, color: AppColors.outline),
+          ],
         ),
       ],
     );
   }
+
+  static double _min(double a, double b) => a < b ? a : b;
+  static double _max(double a, double b) => a > b ? a : b;
 }
 
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.day, required this.isToday});
+  const _DayRow({
+    required this.day,
+    required this.isToday,
+    required this.globalMin,
+    required this.span,
+  });
 
   final DailyWeather day;
   final bool isToday;
+  final double globalMin;
+  final double span;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final condition = WeatherCondition.fromCode(day.weatherCode);
     final weekday = JalaliDate.weekdayNames[JalaliDate.weekdayIndex(day.date)];
-    final probability = day.precipitationProbability;
+    final min = day.minTemperature;
+    final max = day.maxTemperature;
+    final left = min == null ? 0.0 : ((min - globalMin) / span).clamp(0.0, 1.0);
+    final right = max == null
+        ? 0.0
+        : ((max - globalMin) / span).clamp(0.0, 1.0);
 
-    return SizedBox(
-      height: 54,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: <Widget>[
-            SizedBox(
-              width: 76,
-              child: Text(
-                isToday ? 'امروز' : weekday,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: 70,
+            child: Text(
+              isToday ? 'امروز' : weekday,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
-            Icon(
-              weatherIcon(condition.visual),
-              size: 21,
-              color: AppColors.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: probability == null
-                  ? Text('—', style: theme.textTheme.labelMedium)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
+          ),
+          Icon(
+            weatherIcon(condition.visual),
+            size: 20,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (min != null && max != null)
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+                      return SizedBox(
+                        height: 4,
+                        child: Stack(
+                          children: <Widget>[
+                            Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.outline,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            Positioned(
+                              left: left * width,
+                              width:
+                                  (right - left).clamp(0.0, 1.0).toDouble() *
+                                  width,
+                              top: 0,
+                              bottom: 0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  )
+                else
+                  Text('—', style: theme.textTheme.labelMedium),
+                if (day.precipitationProbability != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: Row(
                       children: <Widget>[
-                        Icon(
+                        const Icon(
                           Icons.water_drop_outlined,
-                          size: 13,
-                          color: AppColors.secondaryText,
+                          size: 11,
+                          color: AppColors.info,
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          PersianDigits.percent(probability),
+                          PersianDigits.percent(day.precipitationProbability),
                           textDirection: TextDirection.ltr,
-                          style: theme.textTheme.labelMedium,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            fontSize: 10,
+                          ),
                         ),
                       ],
                     ),
+                  ),
+              ],
             ),
-            Text(
-              '${PersianDigits.temperature(day.maxTemperature)} / '
-              '${PersianDigits.temperature(day.minTemperature)}',
-              textDirection: TextDirection.ltr,
-              style: theme.textTheme.titleMedium?.copyWith(fontSize: 15),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            '${PersianDigits.temperature(max)} / ${PersianDigits.temperature(min)}',
+            textDirection: TextDirection.ltr,
+            style: theme.textTheme.titleMedium?.copyWith(fontSize: 14),
+          ),
+        ],
       ),
     );
   }

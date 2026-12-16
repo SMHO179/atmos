@@ -4,11 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/ui/glass_card.dart';
+import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/ui/atmos_widgets.dart';
 import '../../data/models/city.dart';
 import '../../data/services/city_search_service.dart';
 import '../../providers/city_provider.dart';
 import '../../providers/city_search_provider.dart';
+import '../../providers/saved_cities_provider.dart';
 
 class CitiesPage extends ConsumerStatefulWidget {
   const CitiesPage({super.key, required this.onSelected});
@@ -49,6 +53,7 @@ class _CitiesPageState extends ConsumerState<CitiesPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final results = ref.watch(citySearchProvider);
+    final saved = ref.watch(savedCitiesProvider);
     final selected = ref.watch(selectedCityProvider);
     final hasQuery = _controller.text.trim().length >= 2;
 
@@ -58,12 +63,16 @@ class _CitiesPageState extends ConsumerState<CitiesPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
             child: Text('شهرها', style: theme.textTheme.headlineSmall),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.lg),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenHorizontal,
+            ),
             child: TextField(
               controller: _controller,
               textInputAction: TextInputAction.search,
@@ -83,184 +92,281 @@ class _CitiesPageState extends ConsumerState<CitiesPage> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.lg),
           Expanded(
-            child: results.when(
-              loading: () => const _SkeletonList(),
-              error: (error, _) => _SearchError(
-                message: error is CitySearchFailure
-                    ? error.message
-                    : 'جستجوی شهر با خطا روبهرو شد.',
-                onRetry: () => ref
-                    .read(citySearchProvider.notifier)
-                    .search(_controller.text),
-              ),
-              data: (cities) {
-                if (!hasQuery) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Text(
-                        'برای جستجو حداقل دو حرف وارد کنید.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  );
-                }
-                if (cities.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        const Icon(
-                          Icons.search_off_rounded,
-                          size: 42,
-                          color: AppColors.secondaryText,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'شهری یافت نشد',
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
-                  itemCount: cities.length,
-                  itemBuilder: (context, index) {
-                    final city = cities[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: GlassCard(
-                        onTap: () => _select(city),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    city.name,
-                                    style: theme.textTheme.titleMedium,
-                                  ),
-                                  if (city.subtitle.isNotEmpty)
-                                    Text(
-                                      city.subtitle,
-                                      style: theme.textTheme.labelMedium,
-                                    ),
-                                ],
-                              ),
-                            ),
-                            if (city == selected)
-                              const Icon(
-                                Icons.check_circle_rounded,
-                                color: AppColors.primary,
-                                size: 20,
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+            child: hasQuery
+                ? _SearchResults(
+                    results: results,
+                    saved: saved,
+                    selected: selected,
+                    onSelected: widget.onSelected,
+                  )
+                : _SavedCities(
+                    saved: saved,
+                    selected: selected,
+                    onSelected: widget.onSelected,
+                  ),
           ),
         ],
       ),
     );
   }
-
-  Future<void> _select(City city) async {
-    await ref.read(selectedCityProvider.notifier).select(city);
-    if (!mounted) return;
-    widget.onSelected(city);
-  }
 }
 
-class _SkeletonList extends StatelessWidget {
-  const _SkeletonList();
+class _SavedCities extends ConsumerWidget {
+  const _SavedCities({
+    required this.saved,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<City> saved;
+  final City selected;
+  final ValueChanged<City> onSelected;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: 5,
-      itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: GlassCard(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Container(
-                width: 120,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: AppColors.elevatedSurface,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: 80,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: AppColors.elevatedSurface,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-              ),
-            ],
-          ),
-        ),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screenHorizontal,
+        0,
+        AppSpacing.screenHorizontal,
+        180,
       ),
+      itemCount: saved.length,
+      itemBuilder: (context, index) {
+        final city = saved[index];
+        final isSelected = city == selected;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: AtmosPressable(
+            onTap: () {
+              ref.read(selectedCityProvider.notifier).select(city);
+              onSelected(city);
+            },
+            child: _CityTile(
+              city: city,
+              selected: isSelected,
+              canRemove: saved.length > 1,
+              onRemove: () => _showRemove(context, ref, city),
+            ),
+          ),
+        );
+      },
     );
   }
-}
 
-class _SearchError extends StatelessWidget {
-  const _SearchError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+  void _showRemove(BuildContext context, WidgetRef ref, City city) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
+      ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const Icon(
-              Icons.cloud_off_rounded,
-              size: 42,
-              color: AppColors.secondaryText,
-            ),
-            const SizedBox(height: 12),
             Text(
-              message,
-              textAlign: TextAlign.center,
+              'حذف ${city.name}؟',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'این شهر از فهرست شهرهای ذخیرهشده حذف میشود.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: 160,
-              child: FilledButton(
-                onPressed: onRetry,
-                child: const Text('تلاش دوباره'),
-              ),
+            const SizedBox(height: AppSpacing.xl),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('لغو'),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      ref.read(savedCitiesProvider.notifier).remove(city.id);
+                    },
+                    child: const Text('حذف'),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _CityTile extends StatelessWidget {
+  const _CityTile({
+    required this.city,
+    required this.selected,
+    required this.canRemove,
+    required this.onRemove,
+  });
+
+  final City city;
+  final bool selected;
+  final bool canRemove;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.elevatedSurface : AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.outline,
+          width: selected ? 1 : 0.7,
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          Icon(
+            selected ? Icons.check_circle_rounded : Icons.location_city_rounded,
+            size: 20,
+            color: selected ? AppColors.primary : AppColors.secondaryText,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(city.name, style: theme.textTheme.titleMedium),
+                if (city.subtitle.isNotEmpty)
+                  Text(city.subtitle, style: theme.textTheme.labelMedium),
+              ],
+            ),
+          ),
+          if (canRemove)
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              tooltip: 'حذف',
+              onPressed: onRemove,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchResults extends StatelessWidget {
+  const _SearchResults({
+    required this.results,
+    required this.saved,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final AsyncValue<List<City>> results;
+  final List<City> saved;
+  final City selected;
+  final ValueChanged<City> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return results.when(
+      loading: () => ListView.builder(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.screenHorizontal,
+        ),
+        itemCount: 5,
+        itemBuilder: (context, index) => const Padding(
+          padding: EdgeInsets.only(bottom: AppSpacing.md),
+          child: SkeletonBlock(height: 64, radius: AppRadius.md),
+        ),
+      ),
+      error: (error, _) => StateView(
+        icon: Icons.cloud_off_rounded,
+        title: 'جستجو ممکن نشد',
+        message: error is CitySearchFailure
+            ? error.message
+            : 'دریافت نتایج با خطا روبهرو شد.',
+      ),
+      data: (cities) {
+        if (cities.isEmpty) {
+          return const StateView(
+            icon: Icons.search_off_rounded,
+            title: 'شهری یافت نشد',
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenHorizontal,
+            0,
+            AppSpacing.screenHorizontal,
+            180,
+          ),
+          itemCount: cities.length,
+          itemBuilder: (context, index) {
+            final city = cities[index];
+            final isSaved = saved.any((c) => c.id == city.id);
+            return AnimatedContainer(
+              duration: AppMotion.normal,
+              curve: AppMotion.standard,
+              margin: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: AtmosPressable(
+                onTap: () => _selectCity(context, city),
+                child: Container(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    border: Border.all(color: AppColors.outline, width: 0.7),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              city.name,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            if (city.subtitle.isNotEmpty)
+                              Text(
+                                city.subtitle,
+                                style: Theme.of(context).textTheme.labelMedium,
+                              ),
+                          ],
+                        ),
+                      ),
+                      AtmosChip(
+                        label: isSaved ? 'ذخیرهشده' : 'افزودن',
+                        icon: isSaved ? Icons.check_rounded : Icons.add_rounded,
+                        color: isSaved ? AppColors.success : AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _selectCity(BuildContext context, City city) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final isNew = !container
+        .read(savedCitiesProvider.notifier)
+        .contains(city.id);
+    if (isNew) container.read(savedCitiesProvider.notifier).add(city);
+    container.read(selectedCityProvider.notifier).select(city);
+    onSelected(city);
   }
 }

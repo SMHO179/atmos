@@ -55,6 +55,8 @@ class WeatherApiService {
             'precipitation_probability',
           ].join(','),
           'daily': const <String>[
+            'sunrise',
+            'sunset',
             'weather_code',
             'temperature_2m_max',
             'temperature_2m_min',

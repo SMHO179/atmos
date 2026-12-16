@@ -8,10 +8,10 @@ import '../../../../core/utils/persian_formatters.dart';
 import '../../data/repositories/weather_repository.dart';
 import '../../data/services/weather_api_service.dart';
 import '../../providers/weather_provider.dart';
-import '../widgets/current_weather_card.dart';
 import '../widgets/daily_forecast_section.dart';
 import '../widgets/hourly_forecast_section.dart';
 import '../widgets/weather_details_grid.dart';
+import '../widgets/weather_hero.dart';
 
 class WeatherPage extends ConsumerStatefulWidget {
   const WeatherPage({super.key});
@@ -38,7 +38,7 @@ class _WeatherPageState extends ConsumerState<WeatherPage> {
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 180),
           children: <Widget>[
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
@@ -156,7 +156,11 @@ class _WeatherContent extends StatelessWidget {
         const SizedBox(height: 20),
         StaggeredEntrance(
           index: 0,
-          child: CurrentWeatherCard(current: data.current, today: today),
+          child: WeatherHero(
+            current: data.current,
+            today: today,
+            now: nowTehran,
+          ),
         ),
         const SizedBox(height: 12),
         StaggeredEntrance(

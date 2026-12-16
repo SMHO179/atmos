@@ -45,6 +45,24 @@ Map<String, dynamic> _payload() {
         '2026-12-18',
         '2026-12-19',
       ],
+      'sunrise': <String>[
+        '2026-12-13T06:35',
+        '2026-12-14T06:36',
+        '2026-12-15T06:36',
+        '2026-12-16T06:37',
+        '2026-12-17T06:37',
+        '2026-12-18T06:38',
+        '2026-12-19T06:38',
+      ],
+      'sunset': <String>[
+        '2026-12-13T16:16',
+        '2026-12-14T16:16',
+        '2026-12-15T16:17',
+        '2026-12-16T16:17',
+        '2026-12-17T16:18',
+        '2026-12-18T16:19',
+        '2026-12-19T16:20',
+      ],
       'weather_code': <int>[3, 3, 61, 1, 61, 61, 45],
       'temperature_2m_max': <double>[8.1, 9.6, 12.3, 10.5, 11.4, 9.8, 7.2],
       'temperature_2m_min': <double>[-2.9, -2.6, 1.8, -2.1, -2.5, 1.6, -2.1],
@@ -76,6 +94,8 @@ void main() {
       expect(data.daily.first.maxTemperature, 8.1);
       expect(data.daily.first.minTemperature, -2.9);
       expect(data.daily.first.precipitationProbability, 0);
+      expect(data.daily.first.sunrise, DateTime.utc(2026, 12, 13, 6, 35));
+      expect(data.daily.first.sunset, DateTime.utc(2026, 12, 13, 16, 16));
       expect(data.daily.last.precipitationProbability, isNull);
     });
 

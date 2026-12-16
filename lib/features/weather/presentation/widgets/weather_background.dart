@@ -5,15 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/weather_condition.dart';
 
+enum AtmospherePhase { day, night, sunrise, sunset }
+
 class WeatherBackground extends StatefulWidget {
   const WeatherBackground({
     super.key,
     required this.visual,
     required this.isDay,
+    required this.phase,
   });
 
   final WeatherVisual visual;
   final bool isDay;
+  final AtmospherePhase phase;
 
   @override
   State<WeatherBackground> createState() => _WeatherBackgroundState();
@@ -64,7 +68,7 @@ class _WeatherBackgroundState extends State<WeatherBackground>
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 450),
       child: IgnorePointer(
-        key: ValueKey('${widget.visual}_${widget.isDay}'),
+        key: ValueKey('${widget.visual}_${widget.isDay}_${widget.phase}'),
         child: RepaintBoundary(
           child: AnimatedBuilder(
             animation: _controller,
@@ -72,6 +76,7 @@ class _WeatherBackgroundState extends State<WeatherBackground>
               painter: _WeatherPainter(
                 visual: widget.visual,
                 isDay: widget.isDay,
+                phase: widget.phase,
                 progress: _controller.value,
               ),
               child: const SizedBox.expand(),
@@ -87,11 +92,13 @@ class _WeatherPainter extends CustomPainter {
   const _WeatherPainter({
     required this.visual,
     required this.isDay,
+    required this.phase,
     required this.progress,
   });
 
   final WeatherVisual visual;
   final bool isDay;
+  final AtmospherePhase phase;
   final double progress;
 
   static Color _alpha(Color color, int alpha) => Color.fromARGB(
@@ -118,7 +125,16 @@ class _WeatherPainter extends CustomPainter {
 
     switch (visual) {
       case WeatherVisual.clear:
-        isDay ? _sun(canvas, size) : _stars(canvas, size);
+        switch (phase) {
+          case AtmospherePhase.sunrise:
+            _horizonGlow(canvas, size, AppColors.warning);
+          case AtmospherePhase.sunset:
+            _horizonGlow(canvas, size, AppColors.orange);
+          case AtmospherePhase.night:
+            _stars(canvas, size);
+          case AtmospherePhase.day:
+            _sun(canvas, size);
+        }
       case WeatherVisual.partlyCloudy:
         if (isDay) _sun(canvas, size, strength: 0.14);
         _clouds(canvas, size, count: 2, speed: 0.35);
@@ -141,9 +157,15 @@ class _WeatherPainter extends CustomPainter {
   }
 
   Color _topColor() {
+    if (visual == WeatherVisual.clear || visual == WeatherVisual.unknown) {
+      return switch (phase) {
+        AtmospherePhase.sunrise => const Color(0xFF36303C),
+        AtmospherePhase.sunset => const Color(0xFF332B3B),
+        AtmospherePhase.night => const Color(0xFF151C26),
+        AtmospherePhase.day => const Color(0xFF253546),
+      };
+    }
     return switch (visual) {
-      WeatherVisual.clear =>
-        isDay ? const Color(0xFF253546) : const Color(0xFF171E26),
       WeatherVisual.partlyCloudy => const Color(0xFF222C37),
       WeatherVisual.cloudy => const Color(0xFF212832),
       WeatherVisual.fog => const Color(0xFF252D35),
@@ -152,7 +174,7 @@ class _WeatherPainter extends CustomPainter {
       WeatherVisual.showers => const Color(0xFF1B2530),
       WeatherVisual.snow => const Color(0xFF24313C),
       WeatherVisual.thunderstorm => const Color(0xFF161D26),
-      WeatherVisual.unknown => const Color(0xFF252B34),
+      WeatherVisual.clear || WeatherVisual.unknown => AppColors.background,
     };
   }
 
@@ -168,6 +190,19 @@ class _WeatherPainter extends CustomPainter {
             _alpha(AppColors.primary, (strength * 255).round()),
             _alpha(AppColors.primary, 0),
           ],
+        ).createShader(Rect.fromCircle(center: center, radius: radius)),
+    );
+  }
+
+  void _horizonGlow(Canvas canvas, Size size, Color tint) {
+    final center = Offset(size.width * 0.72, size.height * 0.82);
+    final radius = math.max(size.width, size.height) * 0.6;
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: <Color>[_alpha(tint, 42), _alpha(tint, 0)],
         ).createShader(Rect.fromCircle(center: center, radius: radius)),
     );
   }
@@ -270,5 +305,6 @@ class _WeatherPainter extends CustomPainter {
   bool shouldRepaint(covariant _WeatherPainter oldDelegate) =>
       oldDelegate.visual != visual ||
       oldDelegate.isDay != isDay ||
+      oldDelegate.phase != phase ||
       oldDelegate.progress != progress;
 }

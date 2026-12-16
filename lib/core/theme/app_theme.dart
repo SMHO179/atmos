@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'app_radius.dart';
 
 abstract final class AppFonts {
   static const String family = 'Arad';
@@ -108,7 +109,7 @@ abstract final class AppTheme {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: const BorderSide(color: AppColors.outline, width: 0.7),
       ),
     ),
@@ -135,7 +136,9 @@ abstract final class AppTheme {
         foregroundColor: AppColors.onPrimary,
         elevation: 0,
         minimumSize: const Size.fromHeight(50),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
         textStyle: const TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w700,
